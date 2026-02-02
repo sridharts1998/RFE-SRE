@@ -1,0 +1,36 @@
+groups:
+- name: three-tier-app-alerts
+  rules:
+
+  # 5xx Error Rate Alert
+  - alert: High5xxErrorRate
+    expr: |
+      (
+        sum(rate(http_requests_total{status=~"5.."}[5m]))
+        /
+        sum(rate(http_requests_total[5m]))
+      ) > 0.01
+    for: 5m
+    labels:
+      severity: critical
+      service: app
+    annotations:
+      summary: "High 5xx error rate"
+      description: "5xx error rate > 1% for 5 minutes."
+
+  # P99 Latency Alert
+  - alert: HighP99Latency
+    expr: |
+      histogram_quantile(
+        0.99,
+        sum by (le) (
+          rate(http_request_duration_seconds_bucket[5m])
+        )
+      ) > 0.5
+    for: 5m
+    labels:
+      severity: warning
+      service: app
+    annotations:
+      summary: "High P99 latency"
+      description: "P99 latency > 500ms for 5 minutes."
